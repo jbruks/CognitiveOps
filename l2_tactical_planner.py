@@ -178,6 +178,12 @@ MOVE_BACKWARD
             corridor = "front"
 
         if not regions[corridor]:
+            # The side toward the target is closed but the front is open
+            # (checked above): keep going straight instead of holding, which
+            # used to end in a recovery reverse with a clear path ahead.
+            if corridor != "front" and regions["front"]:
+                return (TacticalAction.MOVE_FORWARD,
+                        f"HEADING_CORRIDOR_BLOCKED_GO_STRAIGHT error={error}", None, "python")
             return TacticalAction.HOLD, "HEADING_CORRIDOR_BLOCKED", None, "python"
 
         return action, f"PYTHON_HEADING error={error}", None, "python"
