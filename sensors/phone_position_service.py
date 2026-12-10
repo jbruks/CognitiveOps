@@ -26,7 +26,9 @@ class PhonePositionReading:
 class PhonePositionService:
     def __init__(
         self,
-        stale_after_s: float = 2.5,
+        # iOS only reports a new fix when the phone moves; 2.5 s made a
+        # stationary rover lose its position and never start moving again.
+        stale_after_s: float = 15.0,
         timeout_s: float = 2.0,
     ):
         self.stale_after_s = stale_after_s
