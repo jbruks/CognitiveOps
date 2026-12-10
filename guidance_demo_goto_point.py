@@ -14,6 +14,7 @@ from l4_mission_planner import L4MissionPlanner
 from lite_world_model import WorldBuilder
 from utils.xlogger import XLogger
 from l4_models import Mission, MissionTask, MissionStatus
+from rover_interfaces import TacticalAction
 
 def key_pressed():
     readable, _, _ = select.select([sys.stdin], [], [], 0)
@@ -73,7 +74,20 @@ def main():
         help="Maximum output tokens for the perception LLM (default: 500)",
     )
 
+    parser.add_argument(
+        "--continuo",
+        action="store_true",
+        help=(
+            "Continuous motion: no fixed 3 s wait and no inter-cycle STOP. "
+            "Requires --autonomous. The RA4M1 still limits every action to "
+            "3 s and enforces the front ultrasonic stop."
+        ),
+    )
+
     args = parser.parse_args()
+
+    if args.continuo and not args.autonomous:
+        parser.error("--continuo requires --autonomous")
     #print("[MAIN] Starting full autonomy stack")
     #print("___________________________________")
     XLogger.log("MAIN", "Full autonomy stack initialization")
@@ -83,6 +97,18 @@ def main():
     # =========================
     l1_rover_controler = L1RoverControler("/dev/serial/by-id/usb-Arduino_UNO_WiFi_R4_CMSIS-DAP_3CDC7544B664-if01")
     l1_rover_controler.connect_and_prepare()
+
+    # Record whether a reverse was sent to the RA4M1 during the cycle, so the
+    # main loop never chains a new action on top of a reverse.
+    last_sent = {"reverse": False}
+    _execute_tactical_action = l1_rover_controler.execute_tactical_action
+
+    def _execute_and_record(action):
+        if action == TacticalAction.MOVE_BACKWARD:
+            last_sent["reverse"] = True
+        return _execute_tactical_action(action)
+
+    l1_rover_controler.execute_tactical_action = _execute_and_record
 
     # =========================
     # Perception
@@ -167,6 +193,8 @@ def main():
     # =========================
     try:
         execution_mode = "AUTONOMOUS" if args.autonomous else "SUPERVISED"
+        if args.continuo:
+            execution_mode += "+CONTINUOUS"
 
         XLogger.log(
             "MAIN",
@@ -177,6 +205,7 @@ def main():
 
             # 1. Cognitive cycle:
             #    Navigation -> L3 -> L2 -> [operator approval] -> L1
+            last_sent["reverse"] = False
             l4.step()
 
             if mission.status == MissionStatus.COMPLETED:
@@ -191,6 +220,13 @@ def main():
                     "Mission aborted by operator",
                 )
                 break
+
+            # 2b. Continuous mode: start the next cognitive cycle right away.
+            #     The RA4M1 expires each action after 3 s and cuts throttle
+            #     on a front ultrasonic block, so a late cycle stops the rover.
+            #     A reverse is never chained: it keeps the timed wait + STOP.
+            if args.continuo and not last_sent["reverse"]:
+                continue
 
             # 3. Tactical action executes for a controlled interval.
             XLogger.log(
