@@ -45,7 +45,7 @@ def fuse_front_sensor(result: PerceptionResult, sensor: dict) -> PerceptionResul
     result.front_sensor = dict(sensor)
     blocked = sensor["front_blocked"]
     valid = sensor["front_distance_valid"]
-    if blocked or not valid:
+    if blocked:  # sin eco (valid=False) ya no cuenta como obstaculo: decide la camara
         state = result.perception_state
         state.obstacle_ahead = True
         state.corridor_visible = False
