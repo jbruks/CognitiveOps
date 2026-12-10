@@ -1,0 +1,64 @@
+<phyphox xmlns="http://phyphox.org/xml" version="1.14" locale="es">
+    <title>ActitudPosicion</title>
+    <category>CognitiveOps</category>
+    <icon>AP</icon>
+    <description>Actitud (cuaternion) y posicion GPS del movil para el rover CognitiveOps. Activar "Permitir acceso remoto" y pulsar play. Los nombres de los buffers son los que leen sensors/phone_attitude_service.py y sensors/phone_position_service.py.</description>
+    <data-containers>
+        <container size="1">attT</container>
+        <container size="1">attW</container>
+        <container size="1">attX</container>
+        <container size="1">attY</container>
+        <container size="1">attZ</container>
+        <container size="1">gps_time</container>
+        <container size="1">gpsLat</container>
+        <container size="1">gpsLon</container>
+        <container size="1">gpsAccuracy</container>
+        <container size="1">gpsStatus</container>
+    </data-containers>
+    <input>
+        <sensor type="attitude">
+            <output component="abs">attW</output>
+            <output component="x">attX</output>
+            <output component="y">attY</output>
+            <output component="z">attZ</output>
+            <output component="t">attT</output>
+        </sensor>
+        <location>
+            <output component="lat">gpsLat</output>
+            <output component="lon">gpsLon</output>
+            <output component="accuracy">gpsAccuracy</output>
+            <output component="status">gpsStatus</output>
+            <output component="t">gps_time</output>
+        </location>
+    </input>
+    <views>
+        <view label="Posicion">
+            <value label="Latitud" precision="6" unit="°">
+                <input>gpsLat</input>
+            </value>
+            <value label="Longitud" precision="6" unit="°">
+                <input>gpsLon</input>
+            </value>
+            <value label="Precision" precision="1" unit="m">
+                <input>gpsAccuracy</input>
+            </value>
+            <value label="Estado GPS" precision="0">
+                <input>gpsStatus</input>
+            </value>
+        </view>
+        <view label="Actitud">
+            <value label="w" precision="3">
+                <input>attW</input>
+            </value>
+            <value label="x" precision="3">
+                <input>attX</input>
+            </value>
+            <value label="y" precision="3">
+                <input>attY</input>
+            </value>
+            <value label="z" precision="3">
+                <input>attZ</input>
+            </value>
+        </view>
+    </views>
+</phyphox>
